@@ -1,0 +1,768 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Δ · Diferenciación Numérica</title>
+  <link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;500;600;700;800&family=Syne+Mono&family=Crimson+Pro:ital,wght@0,300;0,400;1,300;1,400&display=swap" rel="stylesheet">
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+  <style>
+    :root {
+      --ink:     #0e0c0a;
+      --paper:   #f5f0e8;
+      --paper2:  #ede8dc;
+      --paper3:  #e4ddd0;
+      --rule:    rgba(14,12,10,0.12);
+      --rule2:   rgba(14,12,10,0.06);
+      --muted:   #7a6f62;
+      --red:     #c0392b;
+      --blue:    #1a3a5c;
+      --green:   #1f4a2e;
+      --mono:    'Syne Mono', monospace;
+      --display: 'Syne', sans-serif;
+      --body:    'Crimson Pro', serif;
+    }
+    *,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+    html{scroll-behavior:smooth}
+    body{font-family:var(--body);background:var(--paper);color:var(--ink);font-size:16px;line-height:1.6;min-height:100vh}
+    body::before{content:'';position:fixed;inset:0;background-image:url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.04'/%3E%3C/svg%3E");pointer-events:none;z-index:1000;opacity:0.5}
+    ::-webkit-scrollbar{width:3px;height:3px}
+    ::-webkit-scrollbar-track{background:var(--paper2)}
+    ::-webkit-scrollbar-thumb{background:var(--rule);border-radius:2px}
+
+    .app{display:flex;min-height:100vh}
+    .sidebar{width:290px;flex-shrink:0;background:var(--ink);color:var(--paper);position:sticky;top:0;height:100vh;overflow-y:auto;display:flex;flex-direction:column}
+    .sidebar-inner{padding:1.75rem 1.4rem;display:flex;flex-direction:column;gap:1.25rem;flex:1}
+    .main{flex:1;min-width:0}
+
+    /* brand */
+    .brand{padding-bottom:1.25rem;border-bottom:1px solid rgba(245,240,232,0.1)}
+    .brand-delta{font-family:var(--display);font-size:48px;font-weight:800;line-height:1;color:var(--paper);letter-spacing:-0.03em}
+    .brand-delta span{color:#b5a48a}
+    .brand-name{font-family:var(--display);font-size:10px;font-weight:700;letter-spacing:0.16em;text-transform:uppercase;color:#4a4038;margin-top:4px}
+
+    /* fields */
+    .s-label{font-family:var(--display);font-size:9px;font-weight:700;letter-spacing:0.18em;text-transform:uppercase;color:#4a4038;margin-bottom:5px}
+    .grid2{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+    input[type="text"],input[type="number"],select,textarea{width:100%;padding:7px 10px;background:transparent;border:none;border-bottom:1.5px solid rgba(245,240,232,0.18);font-family:var(--mono);font-size:12px;color:var(--paper);outline:none;transition:border-color 0.2s;-webkit-appearance:none;border-radius:0}
+    input:focus,select:focus,textarea:focus{border-bottom-color:var(--paper)}
+    input::placeholder,textarea::placeholder{color:#3a3028}
+    select option{background:#1a1710;color:var(--paper)}
+    textarea{resize:vertical;min-height:52px;line-height:1.5}
+    .divider{border:none;border-top:1px solid rgba(245,240,232,0.08)}
+
+    /* method tabs */
+    .method-tabs{display:flex;gap:0;border-bottom:1.5px solid rgba(245,240,232,0.18)}
+    .method-tab{flex:1;padding:7px 4px;background:transparent;border:none;font-family:var(--display);font-size:8px;font-weight:700;letter-spacing:0.1em;text-transform:uppercase;color:#4a4038;cursor:pointer;transition:all 0.15s;text-align:center;border-bottom:2px solid transparent;margin-bottom:-1.5px}
+    .method-tab.active{color:var(--paper);border-bottom-color:var(--paper)}
+    .method-tab:hover{color:#b5a48a}
+
+    /* table input */
+    .tbl-wrap{border-top:1.5px solid rgba(245,240,232,0.2);border-bottom:1.5px solid rgba(245,240,232,0.2);overflow:hidden}
+    .point-table{width:100%;border-collapse:collapse}
+    .point-table th{background:transparent;padding:5px 10px;font-family:var(--display);font-size:9px;font-weight:700;letter-spacing:0.16em;text-transform:uppercase;color:#4a4038;text-align:center;border-bottom:1px solid rgba(245,240,232,0.1)}
+    .point-table td{border-bottom:1px solid rgba(245,240,232,0.06);padding:0}
+    .point-table tr:last-child td{border-bottom:none}
+    .point-table input{border:none;background:transparent;padding:5px 10px;text-align:center;width:100%;font-size:12px;font-family:var(--mono);box-shadow:none;color:var(--paper);border-bottom:none}
+    .point-table input:focus{background:rgba(245,240,232,0.05);border:none;box-shadow:none}
+    .row-ctrls{display:flex;gap:4px}
+    .btn-sm{flex:1;padding:6px 4px;background:transparent;border:none;border-bottom:1.5px solid rgba(245,240,232,0.15);font-family:var(--display);font-size:9px;font-weight:700;letter-spacing:0.1em;text-transform:uppercase;color:#5a5248;cursor:pointer;transition:all 0.15s;text-align:center}
+    .btn-sm:hover{color:var(--paper);border-bottom-color:rgba(245,240,232,0.5)}
+
+    /* targets */
+    .target-row{display:flex;gap:4px;align-items:center;padding:6px 0;border-bottom:1px solid rgba(245,240,232,0.07)}
+    .target-row:last-child{border-bottom:none}
+    .target-row input{width:50px;flex-shrink:0;font-size:11px;padding:4px 6px;text-align:center}
+    .target-row select{font-size:11px;padding:4px 4px}
+    .btn-del{width:20px;height:20px;flex-shrink:0;background:transparent;border:none;border-bottom:1px solid rgba(245,240,232,0.1);cursor:pointer;color:#3a3028;font-size:15px;display:flex;align-items:center;justify-content:center;transition:all 0.15s;font-family:var(--mono)}
+    .btn-del:hover{color:#e05a48;border-bottom-color:#e05a48}
+    .btn-add{width:100%;padding:7px;background:transparent;border:none;border-bottom:1.5px dashed rgba(245,240,232,0.15);font-family:var(--display);font-size:9px;font-weight:700;letter-spacing:0.12em;text-transform:uppercase;color:#4a4038;cursor:pointer;transition:all 0.15s;text-align:left}
+    .btn-add:hover{color:var(--paper);border-bottom-color:rgba(245,240,232,0.4)}
+
+    /* calc btn */
+    .btn-calc{width:100%;padding:13px;background:transparent;border:1.5px solid rgba(245,240,232,0.3);font-family:var(--display);font-size:11px;font-weight:700;letter-spacing:0.18em;text-transform:uppercase;color:var(--paper);cursor:pointer;transition:all 0.2s;position:relative;overflow:hidden}
+    .btn-calc::after{content:'';position:absolute;inset:0;background:var(--paper);transform:translateY(100%);transition:transform 0.25s cubic-bezier(0.4,0,0.2,1);z-index:0}
+    .btn-calc span{position:relative;z-index:1;transition:color 0.25s}
+    .btn-calc:hover::after{transform:translateY(0)}
+    .btn-calc:hover span{color:var(--ink)}
+
+    /* main */
+    .main-strip{background:var(--ink);padding:1.75rem 2.5rem;display:flex;align-items:flex-end;justify-content:space-between;gap:1rem;border-bottom:4px solid var(--ink)}
+    .main-title{font-family:var(--display);font-size:30px;font-weight:800;color:var(--paper);letter-spacing:-0.02em;line-height:1}
+    .main-title em{font-family:var(--body);font-style:italic;font-weight:300;font-size:34px;color:#b5a48a}
+    .main-meta{font-family:var(--mono);font-size:11px;color:#5a5248;text-align:right;line-height:1.8}
+    .main-content{padding:2rem 2.5rem}
+
+    /* empty */
+    .empty{padding:5rem 2rem;text-align:center;border:1px solid var(--rule);position:relative}
+    .empty::before{content:'∂';position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);font-family:var(--display);font-size:140px;font-weight:800;color:var(--rule2);pointer-events:none;line-height:1}
+    .empty p{font-family:var(--display);font-size:13px;font-weight:700;letter-spacing:0.08em;text-transform:uppercase;color:var(--muted);position:relative}
+    .empty span{font-size:14px;color:var(--muted);opacity:0.6;display:block;margin-top:4px;position:relative;font-family:var(--body);font-style:italic}
+
+    /* error */
+    .error-box{background:#fdf0ef;border:1px solid #e8b4b0;border-left:3px solid var(--red);padding:10px 14px;color:var(--red);font-size:13px;margin-bottom:1.5rem;display:none;font-family:var(--mono)}
+
+    /* metric grid */
+    .metric-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:0;margin-bottom:2rem;border-top:2px solid var(--ink);border-bottom:2px solid var(--ink);border-left:1px solid var(--rule)}
+    .mcard{padding:1.3rem 1.5rem;border-right:1px solid var(--rule);position:relative}
+    .mcard-accent{position:absolute;top:0;left:0;right:0;height:2px}
+    .mcard.fwd .mcard-accent{background:var(--blue)}
+    .mcard.bwd .mcard-accent{background:var(--red)}
+    .mcard.div .mcard-accent{background:var(--green)}
+    .mcard .lbl{font-family:var(--mono);font-size:10px;letter-spacing:0.06em;color:var(--muted);margin-bottom:8px}
+    .mcard .val{font-family:var(--display);font-size:28px;font-weight:800;letter-spacing:-0.04em;color:var(--ink);line-height:1}
+    .mcard .unit{font-family:var(--mono);font-size:11px;color:var(--muted);margin-top:7px}
+    .mcard .dir{position:absolute;bottom:12px;right:14px;font-family:var(--display);font-size:8px;font-weight:700;letter-spacing:0.14em;text-transform:uppercase;padding:2px 6px;border-top:1px solid currentColor}
+    .mcard.fwd .dir{color:var(--blue)}
+    .mcard.bwd .dir{color:var(--red)}
+    .mcard.div .dir{color:var(--green)}
+    .mcard.ok-exact .val{color:var(--green)}
+    .mcard.ok-exact .mcard-accent{background:var(--green)}
+
+    /* error badge on mcard */
+    .err-badge{display:inline-block;font-family:var(--mono);font-size:10px;margin-top:5px;padding:1px 6px;border:1px solid currentColor}
+    .err-badge.good{color:var(--green)}
+    .err-badge.warn{color:#a05a10}
+    .err-badge.bad{color:var(--red)}
+
+    /* section label */
+    .sec-label{font-family:var(--display);font-size:9px;font-weight:700;letter-spacing:0.18em;text-transform:uppercase;color:var(--muted);margin-bottom:1rem;padding-bottom:8px;border-bottom:1px solid var(--rule);display:flex;align-items:baseline;gap:12px}
+    .sec-label span{font-family:var(--body);font-weight:300;font-style:italic;font-size:13px;letter-spacing:0;color:var(--muted);text-transform:none;opacity:0.7}
+
+    /* chart */
+    .chart-card{border-top:2px solid var(--ink);border-bottom:1px solid var(--rule);margin-bottom:2rem}
+    .chart-card-head{padding:10px 0;border-bottom:1px solid var(--rule);display:flex;align-items:baseline;gap:12px}
+    .chart-card-head strong{font-family:var(--display);font-size:9px;font-weight:700;letter-spacing:0.16em;text-transform:uppercase;color:var(--muted)}
+    .pill{font-family:var(--mono);font-size:10px;color:var(--muted);opacity:0.6}
+    .chart-wrap{padding:1.25rem 0;height:210px;position:relative}
+
+    /* target block */
+    .tgt-block{margin-bottom:2.5rem}
+    .tgt-header{display:grid;grid-template-columns:auto 1fr auto;align-items:baseline;gap:14px;margin-bottom:1rem;padding-bottom:10px;border-bottom:1px solid var(--rule)}
+    .tgt-xnum{font-family:var(--display);font-size:20px;font-weight:800;letter-spacing:-0.03em;color:var(--ink);line-height:1}
+    .tgt-desc{font-family:var(--body);font-style:italic;font-size:15px;color:var(--muted);font-weight:300}
+    .tgt-tag{font-family:var(--display);font-size:8px;font-weight:700;letter-spacing:0.14em;text-transform:uppercase;padding:3px 8px;border:1px solid currentColor}
+    .tgt-tag.fwd{color:var(--blue)}
+    .tgt-tag.bwd{color:var(--red)}
+    .tgt-tag.div{color:var(--green)}
+
+    /* formula block */
+    .formula-block{background:var(--paper2);border-top:1px solid var(--rule);border-bottom:1px solid var(--rule);padding:1.1rem 1.4rem;font-family:var(--mono);font-size:12px;color:var(--muted);line-height:2.3;white-space:pre;overflow-x:auto;position:relative}
+    .formula-block::before{content:'';position:absolute;left:0;top:0;bottom:0;width:2px}
+    .formula-block.fwd::before{background:var(--blue)}
+    .formula-block.bwd::before{background:var(--red)}
+    .formula-block.div::before{background:var(--green)}
+    .formula-block .hl{color:var(--ink);font-weight:400;background:rgba(14,12,10,0.07);padding:1px 4px}
+    .formula-block .hl-exact{color:var(--green);font-weight:400;background:rgba(31,74,46,0.08);padding:1px 4px}
+
+    /* divided diff table */
+    .dd-table-wrap{overflow-x:auto;margin:10px 0}
+    table.ddt{width:100%;border-collapse:collapse;font-size:12px}
+    table.ddt th{padding:7px 12px;text-align:right;font-family:var(--mono);font-size:10px;font-weight:400;letter-spacing:0.06em;color:var(--muted);background:var(--paper3);border-bottom:1px solid var(--rule);border-right:1px solid var(--rule2)}
+    table.ddt th:first-child{text-align:center}
+    table.ddt th:last-child{border-right:none}
+    table.ddt td{padding:7px 12px;text-align:right;border-bottom:1px solid var(--rule2);border-right:1px solid var(--rule2);font-family:var(--mono);font-size:12px;color:var(--muted)}
+    table.ddt td:first-child{text-align:center;color:var(--muted);font-size:10px}
+    table.ddt td:nth-child(2){color:var(--ink)}
+    table.ddt td:last-child{border-right:none}
+    table.ddt tr:last-child td{border-bottom:none}
+    table.ddt td.diag{color:var(--green);font-weight:500}
+
+    /* diff finitas table */
+    .diff-table-wrap{border-top:2px solid var(--ink);border-bottom:2px solid var(--ink);overflow:hidden;margin-bottom:2rem}
+    .diff-table-head{padding:10px 0 8px;display:flex;align-items:baseline;gap:14px;border-bottom:1px solid var(--rule)}
+    .diff-table-head strong{font-family:var(--display);font-size:9px;font-weight:700;letter-spacing:0.16em;text-transform:uppercase;color:var(--muted)}
+    .diff-table-head em{font-family:var(--body);font-style:italic;font-size:13px;color:var(--muted);font-weight:300}
+    table.dt{width:100%;border-collapse:collapse;font-size:12px}
+    table.dt th{padding:8px 14px;text-align:right;font-family:var(--mono);font-size:10px;font-weight:400;letter-spacing:0.08em;color:var(--muted);background:transparent;border-bottom:1px solid var(--rule);border-right:1px solid var(--rule2)}
+    table.dt th:first-child{text-align:center}
+    table.dt th:last-child{border-right:none}
+    table.dt td{padding:7px 14px;text-align:right;border-bottom:1px solid var(--rule2);border-right:1px solid var(--rule2);font-family:var(--mono);font-size:12px;color:var(--muted)}
+    table.dt td:first-child{text-align:center;color:var(--muted);font-size:10px}
+    table.dt td:last-child{border-right:none}
+    table.dt td:nth-child(3){color:var(--ink)}
+    table.dt tr:last-child td{border-bottom:none}
+    table.dt tr.hl td{background:var(--ink);color:rgba(245,240,232,0.45);border-right-color:rgba(245,240,232,0.08);border-bottom-color:rgba(245,240,232,0.08)}
+    table.dt tr.hl td:nth-child(3){color:var(--paper)}
+    .tbl-note{padding:8px 0;font-family:var(--body);font-style:italic;font-size:13px;color:var(--muted);border-top:1px solid var(--rule)}
+
+    /* verify block */
+    .verify-block{background:var(--paper2);border-top:2px solid var(--green);padding:1rem 1.4rem;margin-bottom:2rem}
+    .verify-title{font-family:var(--display);font-size:9px;font-weight:700;letter-spacing:0.16em;text-transform:uppercase;color:var(--green);margin-bottom:10px}
+    .verify-row{display:flex;gap:2rem;flex-wrap:wrap;font-family:var(--mono);font-size:12px}
+    .verify-item .vl{color:var(--ink);font-weight:500}
+    .verify-item .vd{color:var(--muted);font-size:11px;margin-top:2px}
+    .verify-item .ve-good{color:var(--green)}
+    .verify-item .ve-warn{color:#a05a10}
+    .verify-item .ve-bad{color:var(--red)}
+
+    /* method panel */
+    .method-panel{display:none}
+    .method-panel.active{display:block}
+
+    @media(max-width:760px){
+      .app{flex-direction:column}
+      .sidebar{width:100%;height:auto;position:static}
+      .main-strip{flex-direction:column;align-items:flex-start;padding:1.5rem}
+      .main-content{padding:1.5rem}
+    }
+  </style>
+</head>
+<body>
+<div class="app">
+
+<!-- ══════ SIDEBAR ══════ -->
+<aside class="sidebar">
+<div class="sidebar-inner">
+
+  <div class="brand">
+    <div class="brand-delta">Δ<span>f</span></div>
+    <div class="brand-name">Diferenciación Numérica</div>
+  </div>
+
+  <!-- Método -->
+  <div>
+    <div class="s-label" style="margin-bottom:8px">Método</div>
+    <div class="method-tabs">
+      <button class="method-tab active" onclick="setMethod('finitas',this)">Fin. Finitas</button>
+      <button class="method-tab" onclick="setMethod('divididas',this)">Div. Divididas</button>
+      <button class="method-tab" onclick="setMethod('ambos',this)">Ambos</button>
+    </div>
+  </div>
+
+  <hr class="divider">
+
+  <!-- Variables -->
+  <div>
+    <div class="s-label" style="margin-bottom:7px">Variables</div>
+    <div class="grid2">
+      <div><div class="s-label" style="margin-bottom:3px;font-size:8px">Eje X</div><input type="text" id="labelX" value="x" placeholder="x"></div>
+      <div><div class="s-label" style="margin-bottom:3px;font-size:8px">Unidad X</div><input type="text" id="unitX" value="" placeholder="—"></div>
+      <div><div class="s-label" style="margin-bottom:3px;font-size:8px">Eje Y</div><input type="text" id="labelY" value="f" placeholder="f"></div>
+      <div><div class="s-label" style="margin-bottom:3px;font-size:8px">Unidad Y</div><input type="text" id="unitY" value="" placeholder="—"></div>
+    </div>
+  </div>
+
+  <hr class="divider">
+
+  <!-- Tabla de puntos -->
+  <div>
+    <div class="s-label" style="margin-bottom:7px">Puntos de la tabla</div>
+    <div class="row-ctrls" style="margin-bottom:7px">
+      <button class="btn-sm" onclick="addRow()">+ fila</button>
+      <button class="btn-sm" onclick="removeRow()">− fila</button>
+      <button class="btn-sm" onclick="clearTable()">borrar</button>
+    </div>
+    <div class="tbl-wrap">
+      <table class="point-table">
+        <thead><tr><th id="thX">x</th><th id="thY">f</th></tr></thead>
+        <tbody id="pointsBody"></tbody>
+      </table>
+    </div>
+    <div class="s-label" style="margin-top:5px;font-size:8px;opacity:0.5">h constante entre filas</div>
+  </div>
+
+  <hr class="divider">
+
+  <!-- Puntos a derivar -->
+  <div>
+    <div class="s-label" style="margin-bottom:7px">Derivar en</div>
+    <div id="targetsWrap" style="display:flex;flex-direction:column"></div>
+    <button class="btn-add" onclick="addTarget()" style="margin-top:6px">+ punto</button>
+  </div>
+
+  <hr class="divider">
+
+  <!-- Función analítica (opcional) -->
+  <div>
+    <div class="s-label" style="margin-bottom:3px">Verificación analítica <span style="font-family:var(--body);font-style:italic;font-size:11px;letter-spacing:0;text-transform:none;opacity:0.6"> opcional</span></div>
+    <input type="text" id="funcInput" placeholder="ej: 4*x^4 + 3*x^3 - 2*x^2 + 5*x" style="margin-bottom:4px">
+    <div class="s-label" style="font-size:8px;opacity:0.5">Usar ^ para potencias, * para multiplicar</div>
+  </div>
+
+  <hr class="divider">
+
+  <button class="btn-calc" onclick="calculate()"><span>Calcular →</span></button>
+
+</div>
+</aside>
+
+<!-- ══════ MAIN ══════ -->
+<main class="main">
+  <div class="main-strip">
+    <div><div class="main-title">Derivadas <em>numéricas</em></div></div>
+    <div class="main-meta" id="mainMeta">Diferenciación numérica<br>O(h) y O(h²)</div>
+  </div>
+  <div class="main-content">
+    <div id="errorBox" class="error-box"></div>
+    <div id="resultsArea">
+      <div class="empty">
+        <p>Sin resultados</p>
+        <span>Ingresá los datos y presioná calcular</span>
+      </div>
+    </div>
+  </div>
+</main>
+</div>
+
+<script>
+// ── Estado ────────────────────────────────────────────────────
+let chartInstance=null, targetId=0, currentMethod='finitas';
+
+// Datos por defecto
+const D_X=[1,2,3,4,5], D_Y=[10,90,402,1204,2850];
+
+window.addEventListener('DOMContentLoaded',()=>{
+  D_X.forEach((x,i)=>addRow(x,D_Y[i]));
+  addTarget(1,'vel','fwd');
+  addTarget(5,'vel','bwd');
+  syncH();
+});
+document.getElementById('labelX').addEventListener('input',syncH);
+document.getElementById('labelY').addEventListener('input',syncH);
+function syncH(){
+  document.getElementById('thX').textContent=document.getElementById('labelX').value||'x';
+  document.getElementById('thY').textContent=document.getElementById('labelY').value||'y';
+}
+function setMethod(m,btn){
+  currentMethod=m;
+  document.querySelectorAll('.method-tab').forEach(b=>b.classList.remove('active'));
+  btn.classList.add('active');
+}
+
+// ── Tabla ─────────────────────────────────────────────────────
+function addRow(xv='',yv=''){
+  const tb=document.getElementById('pointsBody');
+  const tr=document.createElement('tr');
+  tr.innerHTML=`<td><input type="number" step="any" value="${xv}" placeholder="0"></td><td><input type="number" step="any" value="${yv}" placeholder="0"></td>`;
+  tb.appendChild(tr);
+}
+function removeRow(){const tb=document.getElementById('pointsBody');if(tb.rows.length>2)tb.deleteRow(tb.rows.length-1);}
+function clearTable(){document.getElementById('pointsBody').innerHTML='';addRow();addRow();}
+function getTableData(){
+  const rows=document.querySelectorAll('#pointsBody tr'),xs=[],ys=[];
+  rows.forEach(r=>{const c=r.querySelectorAll('input'),xv=parseFloat(c[0].value),yv=parseFloat(c[1].value);if(!isNaN(xv)&&!isNaN(yv)){xs.push(xv);ys.push(yv);}});
+  return{xs,ys};
+}
+
+// ── Targets ───────────────────────────────────────────────────
+function addTarget(xval='',deriv='vel',dir='auto'){
+  const wrap=document.getElementById('targetsWrap'),id=targetId++,div=document.createElement('div');
+  div.className='target-row';div.id='tr-'+id;
+  div.innerHTML=`<input type="number" step="any" value="${xval}" placeholder="x₀">
+    <select><option value="vel" ${deriv==='vel'?'selected':''}>f′</option><option value="acel" ${deriv==='acel'?'selected':''}>f″</option><option value="ter" ${deriv==='ter'?'selected':''}>f‴</option></select>
+    <select><option value="auto" ${dir==='auto'?'selected':''}>auto</option><option value="fwd" ${dir==='fwd'?'selected':''}>adelante</option><option value="bwd" ${dir==='bwd'?'selected':''}>atrás</option></select>
+    <button class="btn-del" onclick="document.getElementById('tr-${id}').remove()">×</button>`;
+  wrap.appendChild(div);
+}
+function getTargets(){
+  const rows=document.querySelectorAll('#targetsWrap .target-row'),out=[];
+  rows.forEach(r=>{const i=r.querySelectorAll('input,select'),xv=parseFloat(i[0].value);if(!isNaN(xv))out.push({x:xv,deriv:i[1].value,dir:i[2].value});});
+  return out;
+}
+
+// ── Función analítica ─────────────────────────────────────────
+function evalFunc(expr,x){
+  try{
+    const safe=expr.replace(/\^/g,'**').replace(/([0-9])x/g,'$1*x').replace(/x([0-9])/g,'x*$1');
+    return Function('x','return '+safe)(x);
+  }catch(e){return null;}
+}
+function numDeriv(expr,x,order){
+  const h=1e-5;
+  if(order===1) return(evalFunc(expr,x+h)-evalFunc(expr,x-h))/(2*h);
+  if(order===2) return(evalFunc(expr,x+h)-2*evalFunc(expr,x)+evalFunc(expr,x-h))/(h*h);
+  if(order===3) return(evalFunc(expr,x+2*h)-2*evalFunc(expr,x+h)+2*evalFunc(expr,x-h)-evalFunc(expr,x-2*h))/(2*h*h*h);
+  return null;
+}
+
+// ── Diferencias finitas ───────────────────────────────────────
+const ff={};
+ff.f1o1=(y,i,h)=>(y[i+1]-y[i])/h;
+ff.f1o2=(y,i,h)=>(-y[i+2]+4*y[i+1]-3*y[i])/(2*h);
+ff.b1o1=(y,i,h)=>(y[i]-y[i-1])/h;
+ff.b1o2=(y,i,h)=>(3*y[i]-4*y[i-1]+y[i-2])/(2*h);
+ff.f2o1=(y,i,h)=>(y[i+2]-2*y[i+1]+y[i])/(h*h);
+ff.f2o2=(y,i,h)=>(-y[i+3]+4*y[i+2]-5*y[i+1]+2*y[i])/(h*h);
+ff.b2o1=(y,i,h)=>(y[i]-2*y[i-1]+y[i-2])/(h*h);
+ff.b2o2=(y,i,h)=>(2*y[i]-5*y[i-1]+4*y[i-2]-y[i-3])/(h*h);
+// tercera derivada O(h) y O(h²)
+ff.f3o1=(y,i,h)=>(y[i+3]-3*y[i+2]+3*y[i+1]-y[i])/(h*h*h);
+ff.f3o2=(y,i,h)=>(-3*y[i+4]+14*y[i+3]-24*y[i+2]+18*y[i+1]-5*y[i])/(2*h*h*h);
+ff.b3o1=(y,i,h)=>(y[i]-3*y[i-1]+3*y[i-2]-y[i-3])/(h*h*h);
+ff.b3o2=(y,i,h)=>(5*y[i]-18*y[i-1]+24*y[i-2]-14*y[i-3]+3*y[i-4])/(2*h*h*h);
+
+function pickFinita(y,i,n,h,deriv,dir){
+  let d=dir==='auto'?(n-1-i>=i?'fwd':'bwd'):dir;
+  const isF=deriv==='vel', isS=deriv==='acel', isT=deriv==='ter';
+  if(d==='fwd'){
+    if(isF){if(n-1-i>=2)return{val:ff.f1o2(y,i,h),order:2,dir:'adelante'};if(n-1-i>=1)return{val:ff.f1o1(y,i,h),order:1,dir:'adelante'};}
+    else if(isS){if(n-1-i>=3)return{val:ff.f2o2(y,i,h),order:2,dir:'adelante'};if(n-1-i>=2)return{val:ff.f2o1(y,i,h),order:1,dir:'adelante'};}
+    else if(isT){if(n-1-i>=4)return{val:ff.f3o2(y,i,h),order:2,dir:'adelante'};if(n-1-i>=3)return{val:ff.f3o1(y,i,h),order:1,dir:'adelante'};}
+  }else{
+    if(isF){if(i>=2)return{val:ff.b1o2(y,i,h),order:2,dir:'atrás'};if(i>=1)return{val:ff.b1o1(y,i,h),order:1,dir:'atrás'};}
+    else if(isS){if(i>=3)return{val:ff.b2o2(y,i,h),order:2,dir:'atrás'};if(i>=2)return{val:ff.b2o1(y,i,h),order:1,dir:'atrás'};}
+    else if(isT){if(i>=4)return{val:ff.b3o2(y,i,h),order:2,dir:'atrás'};if(i>=3)return{val:ff.b3o1(y,i,h),order:1,dir:'atrás'};}
+  }
+  return null;
+}
+
+function finitaLines(y,xs,i,h,deriv,dirStr,order,lx,ly,ux,uy){
+  const f=v=>v.toFixed(6),fwd=dirStr==='adelante',isF=deriv==='vel',isS=deriv==='acel',isT=deriv==='ter',x=xs[i];
+  const hl=v=>`<span class="hl">${v}</span>`;
+  const h2=h*h, h3=h*h*h;
+  // ── f′ ──
+  if(isF&&fwd&&order===2)return[`f′(${lx}ᵢ) = [ −f(${lx}ᵢ₊₂) + 4f(${lx}ᵢ₊₁) − 3f(${lx}ᵢ) ] / (2h)`,`       = [ −${ly}(${xs[i+2]}) + 4·${ly}(${xs[i+1]}) − 3·${ly}(${x}) ] / (2·${h})`,`       = [ −${f(y[i+2])} + ${f(4*y[i+1])} − ${f(3*y[i])} ] / ${2*h}`,`       = ${f(-y[i+2]+4*y[i+1]-3*y[i])} / ${2*h} = `+hl(`${f((-y[i+2]+4*y[i+1]-3*y[i])/(2*h))} ${uy}/${ux}`)];
+  if(isF&&fwd&&order===1)return[`f′(${lx}ᵢ) = [ f(${lx}ᵢ₊₁) − f(${lx}ᵢ) ] / h`,`       = [ ${ly}(${xs[i+1]}) − ${ly}(${x}) ] / ${h}`,`       = [ ${f(y[i+1])} − ${f(y[i])} ] / ${h}`,`       = `+hl(`${f((y[i+1]-y[i])/h)} ${uy}/${ux}`)];
+  if(isF&&!fwd&&order===2)return[`f′(${lx}ᵢ) = [ 3f(${lx}ᵢ) − 4f(${lx}ᵢ₋₁) + f(${lx}ᵢ₋₂) ] / (2h)`,`       = [ 3·${ly}(${x}) − 4·${ly}(${xs[i-1]}) + ${ly}(${xs[i-2]}) ] / (2·${h})`,`       = [ ${f(3*y[i])} − ${f(4*y[i-1])} + ${f(y[i-2])} ] / ${2*h}`,`       = ${f(3*y[i]-4*y[i-1]+y[i-2])} / ${2*h} = `+hl(`${f((3*y[i]-4*y[i-1]+y[i-2])/(2*h))} ${uy}/${ux}`)];
+  if(isF&&!fwd&&order===1)return[`f′(${lx}ᵢ) = [ f(${lx}ᵢ) − f(${lx}ᵢ₋₁) ] / h`,`       = [ ${ly}(${x}) − ${ly}(${xs[i-1]}) ] / ${h}`,`       = `+hl(`${f((y[i]-y[i-1])/h)} ${uy}/${ux}`)];
+  // ── f″ ──
+  if(isS&&fwd&&order===2)return[`f″(${lx}ᵢ) = [ −f(${lx}ᵢ₊₃) + 4f(${lx}ᵢ₊₂) − 5f(${lx}ᵢ₊₁) + 2f(${lx}ᵢ) ] / h²`,`       = [ −${ly}(${xs[i+3]}) + 4·${ly}(${xs[i+2]}) − 5·${ly}(${xs[i+1]}) + 2·${ly}(${x}) ] / ${h}²`,`       = [ −${f(y[i+3])} + ${f(4*y[i+2])} − ${f(5*y[i+1])} + ${f(2*y[i])} ] / ${h2}`,`       = ${f(-y[i+3]+4*y[i+2]-5*y[i+1]+2*y[i])} / ${h2} = `+hl(`${f((-y[i+3]+4*y[i+2]-5*y[i+1]+2*y[i])/h2)} ${uy}/${ux}²`)];
+  if(isS&&fwd&&order===1)return[`f″(${lx}ᵢ) = [ f(${lx}ᵢ₊₂) − 2f(${lx}ᵢ₊₁) + f(${lx}ᵢ) ] / h²`,`       = [ ${f(y[i+2])} − ${f(2*y[i+1])} + ${f(y[i])} ] / ${h2}`,`       = `+hl(`${f((y[i+2]-2*y[i+1]+y[i])/h2)} ${uy}/${ux}²`)];
+  if(isS&&!fwd&&order===2)return[`f″(${lx}ᵢ) = [ 2f(${lx}ᵢ) − 5f(${lx}ᵢ₋₁) + 4f(${lx}ᵢ₋₂) − f(${lx}ᵢ₋₃) ] / h²`,`       = [ 2·${ly}(${x}) − 5·${ly}(${xs[i-1]}) + 4·${ly}(${xs[i-2]}) − ${ly}(${xs[i-3]}) ] / ${h}²`,`       = [ ${f(2*y[i])} − ${f(5*y[i-1])} + ${f(4*y[i-2])} − ${f(y[i-3])} ] / ${h2}`,`       = ${f(2*y[i]-5*y[i-1]+4*y[i-2]-y[i-3])} / ${h2} = `+hl(`${f((2*y[i]-5*y[i-1]+4*y[i-2]-y[i-3])/h2)} ${uy}/${ux}²`)];
+  if(isS&&!fwd&&order===1)return[`f″(${lx}ᵢ) = [ f(${lx}ᵢ) − 2f(${lx}ᵢ₋₁) + f(${lx}ᵢ₋₂) ] / h²`,`       = `+hl(`${f((y[i]-2*y[i-1]+y[i-2])/h2)} ${uy}/${ux}²`)];
+  // ── f‴ ──
+  if(isT&&fwd&&order===2)return[`f‴(${lx}ᵢ) = [ −3f(${lx}ᵢ₊₄) + 14f(${lx}ᵢ₊₃) − 24f(${lx}ᵢ₊₂) + 18f(${lx}ᵢ₊₁) − 5f(${lx}ᵢ) ] / (2h³)`,`       = [ −3·${ly}(${xs[i+4]}) + 14·${ly}(${xs[i+3]}) − 24·${ly}(${xs[i+2]}) + 18·${ly}(${xs[i+1]}) − 5·${ly}(${x}) ] / (2·${h}³)`,`       = [ −${f(3*y[i+4])} + ${f(14*y[i+3])} − ${f(24*y[i+2])} + ${f(18*y[i+1])} − ${f(5*y[i])} ] / ${2*h3}`,`       = ${f(-3*y[i+4]+14*y[i+3]-24*y[i+2]+18*y[i+1]-5*y[i])} / ${2*h3} = `+hl(`${f((-3*y[i+4]+14*y[i+3]-24*y[i+2]+18*y[i+1]-5*y[i])/(2*h3))} ${uy}/${ux}³`)];
+  if(isT&&fwd&&order===1)return[`f‴(${lx}ᵢ) = [ f(${lx}ᵢ₊₃) − 3f(${lx}ᵢ₊₂) + 3f(${lx}ᵢ₊₁) − f(${lx}ᵢ) ] / h³`,`       = [ ${f(y[i+3])} − ${f(3*y[i+2])} + ${f(3*y[i+1])} − ${f(y[i])} ] / ${h3}`,`       = ${f(y[i+3]-3*y[i+2]+3*y[i+1]-y[i])} / ${h3} = `+hl(`${f((y[i+3]-3*y[i+2]+3*y[i+1]-y[i])/h3)} ${uy}/${ux}³`)];
+  if(isT&&!fwd&&order===2)return[`f‴(${lx}ᵢ) = [ 5f(${lx}ᵢ) − 18f(${lx}ᵢ₋₁) + 24f(${lx}ᵢ₋₂) − 14f(${lx}ᵢ₋₃) + 3f(${lx}ᵢ₋₄) ] / (2h³)`,`       = [ 5·${ly}(${x}) − 18·${ly}(${xs[i-1]}) + 24·${ly}(${xs[i-2]}) − 14·${ly}(${xs[i-3]}) + 3·${ly}(${xs[i-4]}) ] / (2·${h}³)`,`       = [ ${f(5*y[i])} − ${f(18*y[i-1])} + ${f(24*y[i-2])} − ${f(14*y[i-3])} + ${f(3*y[i-4])} ] / ${2*h3}`,`       = ${f(5*y[i]-18*y[i-1]+24*y[i-2]-14*y[i-3]+3*y[i-4])} / ${2*h3} = `+hl(`${f((5*y[i]-18*y[i-1]+24*y[i-2]-14*y[i-3]+3*y[i-4])/(2*h3))} ${uy}/${ux}³`)];
+  if(isT&&!fwd&&order===1)return[`f‴(${lx}ᵢ) = [ f(${lx}ᵢ) − 3f(${lx}ᵢ₋₁) + 3f(${lx}ᵢ₋₂) − f(${lx}ᵢ₋₃) ] / h³`,`       = [ ${f(y[i])} − ${f(3*y[i-1])} + ${f(3*y[i-2])} − ${f(y[i-3])} ] / ${h3}`,`       = ${f(y[i]-3*y[i-1]+3*y[i-2]-y[i-3])} / ${h3} = `+hl(`${f((y[i]-3*y[i-1]+3*y[i-2]-y[i-3])/h3)} ${uy}/${ux}³`)];
+  return['Sin suficientes puntos para esta fórmula.'];
+}
+
+// ── Diferencias divididas de Newton ───────────────────────────
+function buildDividedDiffTable(xs,ys){
+  const n=xs.length;
+  // tabla triangular [i][j] donde j es el orden
+  const T=ys.map(y=>[y]);
+  for(let j=1;j<n;j++){
+    for(let i=0;i<n-j;i++){
+      T[i].push((T[i+1][j-1]-T[i][j-1])/(xs[i+j]-xs[i]));
+    }
+  }
+  return T; // T[i][j] = diferencia dividida de orden j empezando en i
+}
+
+function newtonForwardPoly(xs,T,x0Idx){
+  // Coeficientes del polinomio de Newton hacia adelante
+  // usando diferencias divididas desde x0
+  return T[x0Idx]; // fila de diferencias divididas desde x0
+}
+
+function derivDividida(xs,ys,xTarget,deriv){
+  const n=xs.length;
+  const T=buildDividedDiffTable(xs,ys);
+  const h=1e-6;
+  const polyVal=(x)=>{
+    let result=0;
+    for(let i=0;i<n;i++){
+      let term=T[0][i];
+      for(let j=0;j<i;j++) term*=(x-xs[j]);
+      result+=term;
+    }
+    return result;
+  };
+  if(deriv==='vel')  return(polyVal(xTarget+h)-polyVal(xTarget-h))/(2*h);
+  if(deriv==='acel') return(polyVal(xTarget+h)-2*polyVal(xTarget)+polyVal(xTarget-h))/(h*h);
+  if(deriv==='ter')  return(polyVal(xTarget+2*h)-2*polyVal(xTarget+h)+2*polyVal(xTarget-h)-polyVal(xTarget-2*h))/(2*h*h*h);
+  return null;
+}
+
+function buildDDTableHTML(xs,ys,lx,ly,targetXs){
+  const n=xs.length,T=buildDividedDiffTable(xs,ys);
+  const f=v=>v===undefined?'':v.toFixed(6);
+  // Encabezados
+  let cols=[`${lx}`,`${ly}[·]`];
+  for(let j=1;j<n;j++) cols.push(`[·]`.repeat(1)+`${'·'.repeat(j>1?j-1:0)}[·,·]`);
+  // Simpler headers
+  cols=[`${lx}`,`${ly}`,...Array.from({length:n-1},(_,j)=>`Δ${j+1}`)];
+  let html=`<table class="ddt"><tr>`;
+  cols.forEach(c=>html+=`<th>${c}</th>`);
+  html+=`</tr>`;
+  for(let i=0;i<n;i++){
+    html+=`<tr><td>${i}</td><td>${xs[i]}</td>`;
+    for(let j=0;j<n-1;j++){
+      if(j<T[i].length-1){
+        const isDiag=(i===0); // primera fila = coeficientes del polinomio
+        html+=`<td class="${isDiag&&j>=0?'diag':''}">${f(T[i][j+1])}</td>`;
+      }else{
+        html+=`<td></td>`;
+      }
+    }
+    html+=`</tr>`;
+  }
+  html+=`</table>`;
+  return html;
+}
+
+function dividaLines(xs,ys,xv,deriv,lx,ly,ux,uy){
+  const n=xs.length,T=buildDividedDiffTable(xs,ys);
+  const isF=deriv==='vel';
+  const f=v=>v.toFixed(6);
+  const f4=v=>v.toFixed(4);
+  // Coeficientes del polinomio (primera fila de T)
+  const coeffs=T[0].slice(0,n);
+  // Construir representación del polinomio
+  let polyStr=`P(${lx}) = ${f4(coeffs[0])}`;
+  for(let k=1;k<coeffs.length;k++){
+    let term=` + ${f4(coeffs[k])}`;
+    for(let j=0;j<k;j++) term+=`·(${lx}−${xs[j]})`;
+    polyStr+=term;
+  }
+  const val=derivDividida(xs,ys,xv,deriv);
+  const sym=isF?`P′`:`P″`;
+  const hl=v=>`<span class="hl-exact">${v}</span>`;
+  const lines=[
+    `Tabla de diferencias divididas (primera fila = coeficientes):`,
+    `  c₀ = ${ly}(${xs[0]}) = ${f4(coeffs[0])}`,
+    ...coeffs.slice(1).map((c,i)=>`  c${i+1} = ${f4(c)}`),
+    ``,
+    `Polinomio interpolante de Newton:`,
+    `  `+polyStr,
+    ``,
+    `Derivando P(${lx}) y evaluando en ${lx} = ${xv}:`,
+    `  ${sym}(${xv}) = `+hl(`${f4(val)} ${isF?uy+'/'+ux:uy+'/'+ux+'²'}`),
+  ];
+  return lines;
+}
+
+// ── Tabla de diferencias finitas ──────────────────────────────
+function buildDiffTableHTML(xs,ys,hi,lx,ly){
+  const n=ys.length,d1=new Array(n).fill(null),d2=new Array(n).fill(null),d3=new Array(n).fill(null),d4=new Array(n).fill(null);
+  for(let i=0;i<n-1;i++)d1[i]=+(ys[i+1]-ys[i]).toFixed(8);
+  for(let i=0;i<n-2;i++)d2[i]=+(d1[i+1]-d1[i]).toFixed(8);
+  for(let i=0;i<n-3;i++)d3[i]=+(d2[i+1]-d2[i]).toFixed(8);
+  for(let i=0;i<n-4;i++)d4[i]=+(d3[i+1]-d3[i]).toFixed(8);
+  const fmt=v=>v===null?'—':(+v).toFixed(4);
+  let h=`<table class="dt"><tr><th>n</th><th>${lx}</th><th>${ly}</th><th>Δ${ly}</th><th>Δ²${ly}</th><th>Δ³${ly}</th><th>Δ⁴${ly}</th></tr>`;
+  for(let i=0;i<n;i++){const hl=hi.includes(i)?'class="hl"':'';h+=`<tr ${hl}><td>${i}</td><td>${xs[i]}</td><td>${ys[i]}</td><td>${fmt(d1[i])}</td><td>${fmt(d2[i])}</td><td>${fmt(d3[i])}</td><td>${fmt(d4[i])}</td></tr>`;}
+  return h+'</table>';
+}
+
+// ── Error relativo ────────────────────────────────────────────
+function relErr(exact,approx){
+  if(exact===0) return Math.abs(approx)<1e-10?0:Infinity;
+  return Math.abs((exact-approx)/exact)*100;
+}
+function errClass(pct){return pct<0.01?'good':pct<5?'warn':'bad';}
+function errLabel(pct){return pct===Infinity?'∞%':pct.toFixed(4)+'%';}
+
+// ── CALCULAR ──────────────────────────────────────────────────
+function showErr(m){const b=document.getElementById('errorBox');b.innerHTML='⚠ '+m;b.style.display='block';}
+
+function calculate(){
+  document.getElementById('errorBox').style.display='none';
+  const{xs,ys}=getTableData();
+  const lx=document.getElementById('labelX').value||'x';
+  const ly=document.getElementById('labelY').value||'y';
+  const ux=document.getElementById('unitX').value||'';
+  const uy=document.getElementById('unitY').value||'';
+  const targets=getTargets();
+  const funcExpr=document.getElementById('funcInput').value.trim();
+  const area=document.getElementById('resultsArea');
+  const method=currentMethod;
+
+  if(xs.length<2){showErr('Necesitás al menos 2 puntos.');return;}
+  const h0=xs[1]-xs[0];
+  for(let i=1;i<xs.length;i++){
+    if(Math.abs((xs[i]-xs[i-1])-h0)>1e-9){
+      showErr('El paso h debe ser constante para diferencias finitas. Para diferencias divididas el paso puede ser variable — seleccioná ese método.');
+      if(method==='divididas') break; // divididas sí permite h variable
+      if(method!=='divididas') return;
+    }
+  }
+  if(targets.length===0){showErr('Agregá al menos un punto a derivar.');return;}
+
+  const h=h0, n=xs.length;
+  document.getElementById('mainMeta').innerHTML=
+    `[${xs[0]}, ${xs[n-1]}]${ux?' '+ux:''}  ·  h=${h}  ·  n=${n}<br>${method==='finitas'?'Dif. Finitas O(h²)':method==='divididas'?'Dif. Divididas Newton':'Finitas + Divididas'}`;
+
+  // Verificación analítica
+  const hasFunc=funcExpr.length>0 && evalFunc(funcExpr,xs[0])!==null;
+
+  let html='';
+  const hlIdx=[];
+
+  // ── MÉTRICAS ──
+  const metricItems=[];
+  for(const tgt of targets){
+    const idx=xs.findIndex(v=>Math.abs(v-tgt.x)<1e-9);
+    if(idx===-1){showErr(`${lx}=${tgt.x} no está en la tabla.`);return;}
+    if(!hlIdx.includes(idx))hlIdx.push(idx);
+    const isF=tgt.deriv==='vel', isT=tgt.deriv==='ter';
+    const order=isF?1:isT?3:2;
+
+    if(method==='finitas'||method==='ambos'){
+      const res=pickFinita(ys,idx,n,h,tgt.deriv,tgt.dir);
+      if(res){
+        const unit=isF?`${uy}${ux?'/'+ux:''}`:isT?`${uy}${ux?'/'+ux+'³':''}`:`${uy}${ux?'/'+ux+'²':''}`;
+        const sym=isF?'′':isT?'‴':'″';
+        const cls=res.dir==='adelante'?'fwd':'bwd';
+        let errHTML='';
+        if(hasFunc){
+          const exact=numDeriv(funcExpr,tgt.x,order);
+          const pct=relErr(exact,res.val);
+          errHTML=`<div class="err-badge ${errClass(pct)}">${errLabel(pct)} error</div>`;
+        }
+        metricItems.push({cls,lbl:`f${sym}(${lx}=${tgt.x}) — finitas`,val:res.val.toFixed(4),unit,dir:`${res.dir} O(h${res.order===2?'²':''})`,errHTML});
+      }
+    }
+    if(method==='divididas'||method==='ambos'){
+      const val=derivDividida(xs,ys,tgt.x,tgt.deriv);
+      const unit=isF?`${uy}${ux?'/'+ux:''}`:isT?`${uy}${ux?'/'+ux+'³':''}`:`${uy}${ux?'/'+ux+'²':''}`;
+      const sym=isF?'′':isT?'‴':'″';
+      let errHTML='';
+      if(hasFunc){
+        const exact=numDeriv(funcExpr,tgt.x,order);
+        const pct=relErr(exact,val);
+        errHTML=`<div class="err-badge ${errClass(pct)}">${errLabel(pct)} error</div>`;
+      }
+      metricItems.push({cls:'div',lbl:`f${sym}(${lx}=${tgt.x}) — divididas`,val:val.toFixed(4),unit,dir:'Newton',errHTML});
+    }
+  }
+
+  // Verificación analítica en métricas
+  if(hasFunc){
+    for(const tgt of targets){
+      const isF=tgt.deriv==='vel', isT=tgt.deriv==='ter';
+      const order=isF?1:isT?3:2;
+      const sym=isF?'′':isT?'‴':'″';
+      const exact=numDeriv(funcExpr,tgt.x,order);
+      if(exact!==null){
+        const unit=isF?`${uy}${ux?'/'+ux:''}`:isT?`${uy}${ux?'/'+ux+'³':''}`:`${uy}${ux?'/'+ux+'²':''}`;
+        metricItems.push({cls:'ok-exact',lbl:`f${sym}(${lx}=${tgt.x}) — analítico`,val:exact.toFixed(4),unit,dir:'exacto',errHTML:''});
+      }
+    }
+  }
+
+  html+=`<div class="metric-grid">`;
+  for(const m of metricItems){
+    html+=`<div class="mcard ${m.cls}"><div class="mcard-accent"></div><div class="lbl">${m.lbl}</div><div class="val">${m.val}</div><div class="unit">${m.unit}</div>${m.errHTML}<div class="dir">${m.dir}</div></div>`;
+  }
+  html+=`</div>`;
+
+  // ── GRÁFICA ──
+  html+=`<div class="chart-card"><div class="chart-card-head"><strong>Gráfica</strong><span class="pill">${ly}(${lx})</span>${h?`<span class="pill">h = ${h}${ux?' '+ux:''}</span>`:''}</div><div class="chart-wrap"><canvas id="mainChart"></canvas></div></div>`;
+
+  // ── VERIFICACIÓN BLOQUE ──
+  if(hasFunc){
+    html+=`<div class="verify-block"><div class="verify-title">Verificación con función analítica · f(${lx}) = ${funcExpr}</div><div class="verify-row">`;
+    for(const tgt of targets){
+      const isF=tgt.deriv==='vel', isT=tgt.deriv==='ter';
+      const order=isF?1:isT?3:2;
+      const exact=numDeriv(funcExpr,tgt.x,order);
+      if(exact===null) continue;
+      const fSym=isF?'f′':isT?'f‴':'f″';
+      // finitas
+      if(method==='finitas'||method==='ambos'){
+        const idx=xs.findIndex(v=>Math.abs(v-tgt.x)<1e-9);
+        const res=pickFinita(ys,idx,n,h,tgt.deriv,tgt.dir);
+        if(res){
+          const pct=relErr(exact,res.val);
+          html+=`<div class="verify-item"><div class="vl">${fSym}(${tgt.x}) finitas = ${res.val.toFixed(4)}</div><div class="vd">Analítico: ${exact.toFixed(4)}</div><div class="ve-${errClass(pct)}">Error: ${errLabel(pct)}</div></div>`;
+        }
+      }
+      if(method==='divididas'||method==='ambos'){
+        const val=derivDividida(xs,ys,tgt.x,tgt.deriv);
+        const pct=relErr(exact,val);
+        html+=`<div class="verify-item"><div class="vl">${fSym}(${tgt.x}) divididas = ${val.toFixed(4)}</div><div class="vd">Analítico: ${exact.toFixed(4)}</div><div class="ve-${errClass(pct)}">Error: ${errLabel(pct)}</div></div>`;
+      }
+    }
+    html+=`</div></div>`;
+  }
+
+  // ── DESARROLLO ──
+  html+=`<div class="sec-label">Desarrollo <span>sustitución y cálculo</span></div>`;
+
+  for(const tgt of targets){
+    const idx=xs.findIndex(v=>Math.abs(v-tgt.x)<1e-9);
+    const isF=tgt.deriv==='vel', isT=tgt.deriv==='ter';
+    const sym=isF?'f′':isT?'f‴':'f″';
+    const derivDesc=isF?'primera':isT?'tercera':'segunda';
+
+    // FINITAS
+    if(method==='finitas'||method==='ambos'){
+      const res=pickFinita(ys,idx,n,h,tgt.deriv,tgt.dir);
+      if(res){
+        const cls=res.dir==='adelante'?'fwd':'bwd';
+        const lines=finitaLines(ys,xs,idx,h,tgt.deriv,res.dir,res.order,lx,ly,ux,uy);
+        html+=`<div class="tgt-block">
+          <div class="tgt-header">
+            <div class="tgt-xnum">${lx} = ${tgt.x}${ux?' <span style="font-size:13px;font-family:var(--body);font-style:italic;color:var(--muted)">'+ux+'</span>':''}</div>
+            <div class="tgt-desc">${derivDesc} derivada · diferencias finitas</div>
+            <div class="tgt-tag ${cls}">${sym} · ${res.dir} O(h${res.order===2?'²':''})</div>
+          </div>
+          <div class="formula-block ${cls}">${lines.join('\n')}</div>
+        </div>`;
+      }
+    }
+
+    // DIVIDIDAS
+    if(method==='divididas'||method==='ambos'){
+      const lines=dividaLines(xs,ys,tgt.x,tgt.deriv,lx,ly,ux,uy);
+      html+=`<div class="tgt-block">
+        <div class="tgt-header">
+          <div class="tgt-xnum">${lx} = ${tgt.x}${ux?' <span style="font-size:13px;font-family:var(--body);font-style:italic;color:var(--muted)">'+ux+'</span>':''}</div>
+          <div class="tgt-desc">${derivDesc} derivada · diferencias divididas</div>
+          <div class="tgt-tag div">${sym} · Newton</div>
+        </div>
+        <div class="formula-block div">${lines.join('\n')}</div>
+        <div class="dd-table-wrap">${buildDDTableHTML(xs,ys,lx,ly,[tgt.x])}</div>
+      </div>`;
+    }
+  }
+
+  // ── TABLAS DE DIFERENCIAS ──
+  if(method==='finitas'||method==='ambos'){
+    html+=`<div class="sec-label" style="margin-top:1rem">Tabla de diferencias finitas</div>
+    <div class="diff-table-wrap">
+      <div class="diff-table-head"><strong>Δ finitas</strong><em>${lx} vs ${ly}${h?', h = '+h+(ux?' '+ux:''):''}</em></div>
+      <div style="overflow-x:auto">${buildDiffTableHTML(xs,ys,hlIdx,lx,ly)}</div>
+      <div class="tbl-note">Filas resaltadas = puntos analizados.</div>
+    </div>`;
+  }
+
+  if(method==='divididas'||method==='ambos'){
+    html+=`<div class="sec-label" style="margin-top:1rem">Tabla de diferencias divididas completa</div>
+    <div class="diff-table-wrap">
+      <div class="diff-table-head"><strong>Δ divididas</strong><em>coeficientes del polinomio de Newton en verde</em></div>
+      <div style="overflow-x:auto" class="dd-table-wrap">${buildDDTableHTML(xs,ys,lx,ly,[])}</div>
+    </div>`;
+  }
+
+  area.innerHTML=html;
+
+  // ── CHART ──
+  if(chartInstance)chartInstance.destroy();
+  const ctx=document.getElementById('mainChart').getContext('2d');
+  const datasets=[{
+    label:`${ly}(${lx})`,data:ys,
+    borderColor:'#0e0c0a',backgroundColor:'rgba(14,12,10,0.04)',
+    pointBackgroundColor:xs.map((_,i)=>hlIdx.includes(i)?'#c0392b':'#0e0c0a'),
+    pointRadius:xs.map((_,i)=>hlIdx.includes(i)?7:3.5),
+    pointBorderColor:'transparent',tension:0.4,fill:true,borderWidth:1.5
+  }];
+  if(hasFunc){
+    const fxs=[], fys=[];
+    const step=(xs[n-1]-xs[0])/60;
+    for(let x=xs[0];x<=xs[n-1]+1e-9;x+=step){fxs.push(+x.toFixed(4));fys.push(evalFunc(funcExpr,x));}
+    datasets.push({label:'f(x) analítica',data:fys,borderColor:'#1f4a2e',backgroundColor:'transparent',borderDash:[4,3],pointRadius:0,tension:0.4,borderWidth:1});
+  }
+  chartInstance=new Chart(ctx,{
+    type:'line',
+    data:{labels:xs,datasets},
+    options:{
+      responsive:true,maintainAspectRatio:false,
+      plugins:{
+        legend:{display:hasFunc,labels:{font:{family:'Syne Mono',size:10},color:'#7a6f62',boxWidth:16}},
+        tooltip:{backgroundColor:'#0e0c0a',borderColor:'rgba(245,240,232,0.1)',borderWidth:1,titleColor:'#b5a48a',bodyColor:'#f5f0e8',callbacks:{label:c=>`${c.dataset.label}: ${c.parsed.y}`}}
+      },
+      scales:{
+        x:{title:{display:true,text:`${lx}${ux?' ('+ux+')':''}`,color:'#7a6f62',font:{size:10,family:'Syne Mono'}},ticks:{color:'#7a6f62',font:{size:10,family:'Syne Mono'}},grid:{color:'rgba(14,12,10,0.05)'},border:{color:'rgba(14,12,10,0.15)'}},
+        y:{title:{display:true,text:`${ly}${uy?' ('+uy+')':''}`,color:'#7a6f62',font:{size:10,family:'Syne Mono'}},ticks:{color:'#7a6f62',font:{size:10,family:'Syne Mono'}},grid:{color:'rgba(14,12,10,0.05)'},border:{color:'rgba(14,12,10,0.15)'}}
+      }
+    }
+  });
+}
+</script>
+</body>
+</html>
